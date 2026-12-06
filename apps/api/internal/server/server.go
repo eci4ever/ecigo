@@ -96,6 +96,8 @@ func New(db *pgxpool.Pool) *fiber.App {
 	org.Put("/students/:studentID", s.write, s.updateStudent)
 	org.Delete("/students/:studentID", s.write, s.archiveStudent)
 	app.Get("/api/admin/users", s.require, s.admin, s.users)
+	app.Get("/api/admin/organizations", s.require, s.admin, s.platformOrganizations)
+	app.Get("/api/admin/audit-logs", s.require, s.admin, s.auditLogs)
 	app.Patch("/api/admin/users/:userID", s.require, s.admin, s.updateUser)
 	return app
 }
@@ -449,6 +451,30 @@ func (s *Server) archiveStudent(c fiber.Ctx) error {
 }
 func (s *Server) users(c fiber.Ctx) error {
 	r, e := s.db.Query(c.Context(), `SELECT id::text,name,email,role,banned FROM users ORDER BY created_at DESC LIMIT 100`)
+	if e != nil {
+		return e
+	}
+	return rowsJSON(c, r)
+}
+func adminPage(c fiber.Ctx) int {
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	if page < 1 {
+		page = 1
+	}
+	if page > 100000 {
+		page = 100000
+	}
+	return (page - 1) * 50
+}
+func (s *Server) platformOrganizations(c fiber.Ctx) error {
+	r, e := s.db.Query(c.Context(), `SELECT o.id::text,o.name,o.slug,o.created_at,(SELECT count(*) FROM organization_members m WHERE m.organization_id=o.id) AS member_count,(SELECT count(*) FROM students st WHERE st.organization_id=o.id) AS student_count FROM organizations o ORDER BY o.created_at DESC,o.id LIMIT 51 OFFSET $1`, adminPage(c))
+	if e != nil {
+		return e
+	}
+	return rowsJSON(c, r)
+}
+func (s *Server) auditLogs(c fiber.Ctx) error {
+	r, e := s.db.Query(c.Context(), `SELECT a.id::text,a.action,a.target_id,a.created_at,coalesce(u.email,'System') AS actor_email,coalesce(o.name,'Platform') AS organization_name FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id LEFT JOIN organizations o ON o.id=a.organization_id ORDER BY a.created_at DESC,a.id DESC LIMIT 51 OFFSET $1`, adminPage(c))
 	if e != nil {
 		return e
 	}

@@ -90,6 +90,25 @@ func TestTenantAndSessionFlow(t *testing.T) {
 	request("POST", path+"/students", student, member, 403)
 	request("POST", path+"/invitations", map[string]string{"email": email, "role": "admin"}, member, 403)
 	request("GET", "/api/admin/users", nil, owner, 403)
+	request("GET", "/api/admin/organizations", nil, owner, 403)
+	request("GET", "/api/admin/audit-logs", nil, member, 403)
+	if _, err := db.Exec(context.Background(), `UPDATE users SET role='admin' WHERE email=$1`, email); err != nil {
+		t.Fatal(err)
+	}
+	for _, endpoint := range []string{"organizations", "audit-logs"} {
+		req := httptest.NewRequest("GET", "/api/admin/"+endpoint, nil)
+		req.AddCookie(member)
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var records []map[string]any
+		err = json.NewDecoder(res.Body).Decode(&records)
+		res.Body.Close()
+		if err != nil || res.StatusCode != 200 || len(records) == 0 {
+			t.Fatalf("admin %s: status=%d error=%v", endpoint, res.StatusCode, err)
+		}
+	}
 	request("DELETE", path+"/students/"+created["id"].(string), nil, owner, 204)
 	req := httptest.NewRequest("POST", "/api/auth/logout", bytes.NewBufferString("{}"))
 	req.Header.Set("Content-Type", "application/json")

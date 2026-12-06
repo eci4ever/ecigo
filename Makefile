@@ -10,3 +10,4 @@ web:
 check:
 	cd apps/api && go test ./... && go vet ./...
 	cd apps/web && npm run build
+	cd apps/web && npx vitest run
