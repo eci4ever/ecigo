@@ -124,4 +124,9 @@ func TestTenantAndSessionFlow(t *testing.T) {
 	}
 	request("POST", "/api/auth/logout", nil, owner, 204)
 	request("GET", "/api/auth/session", nil, owner, 401)
+	request("POST", "/api/auth/change-password", map[string]string{"currentPassword": "wrong-password", "newPassword": "New-test-password-123"}, member, 400)
+	request("POST", "/api/auth/change-password", map[string]string{"currentPassword": "Strong-test-password-123", "newPassword": "New-test-password-123"}, member, 204)
+	request("GET", "/api/auth/session", nil, member, 401)
+	request("POST", "/api/auth/login", map[string]string{"email": email, "password": "Strong-test-password-123"}, nil, 401)
+	request("POST", "/api/auth/login", map[string]string{"email": email, "password": "New-test-password-123"}, nil, 200)
 }

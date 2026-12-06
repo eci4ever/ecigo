@@ -82,6 +82,7 @@ func New(db *pgxpool.Pool) *fiber.App {
 	auth := app.Group("/api/auth", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute}))
 	auth.Post("/register", s.register)
 	auth.Post("/login", s.login)
+	auth.Post("/change-password", s.require, s.changePassword)
 	app.Get("/api/auth/session", s.require, s.me)
 	app.Post("/api/auth/logout", s.require, s.logout)
 	app.Post("/api/auth/logout-all", s.require, s.logoutAll)
@@ -102,6 +103,48 @@ func New(db *pgxpool.Pool) *fiber.App {
 	return app
 }
 func user(c fiber.Ctx) User { return c.Locals("user").(User) }
+func (s *Server) changePassword(c fiber.Ctx) error {
+	var b struct {
+		CurrentPassword string `json:"currentPassword"`
+		NewPassword     string `json:"newPassword"`
+	}
+	if c.Bind().Body(&b) != nil || len(b.NewPassword) < 12 || len(b.NewPassword) > 72 {
+		return fiber.NewError(400, "New password must be 12–72 bytes")
+	}
+	var old string
+	if e := s.db.QueryRow(c.Context(), `SELECT password_hash FROM users WHERE id=$1`, user(c).ID).Scan(&old); e != nil {
+		return e
+	}
+	if bcrypt.CompareHashAndPassword([]byte(old), []byte(b.CurrentPassword)) != nil {
+		return fiber.NewError(400, "Current password is incorrect")
+	}
+	h, e := bcrypt.GenerateFromPassword([]byte(b.NewPassword), 12)
+	if e != nil {
+		return e
+	}
+	tx, e := s.db.Begin(c.Context())
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(context.Background())
+	tag, e := tx.Exec(c.Context(), `UPDATE users SET password_hash=$1 WHERE id=$2 AND password_hash=$3`, string(h), user(c).ID, old)
+	if e != nil {
+		return e
+	}
+	if tag.RowsAffected() != 1 {
+		return fiber.NewError(409, "Password changed; please sign in again")
+	}
+	if _, e = tx.Exec(c.Context(), `DELETE FROM sessions WHERE user_id=$1`, user(c).ID); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(c.Context(), `INSERT INTO audit_logs(actor_id,action,target_id) VALUES($1,'user.password_change',$2)`, user(c).ID, user(c).ID); e != nil {
+		return e
+	}
+	if e = tx.Commit(c.Context()); e != nil {
+		return e
+	}
+	return s.logout(c)
+}
 func (s *Server) require(c fiber.Ctx) error {
 	var u User
 	err := s.db.QueryRow(c.Context(), `SELECT u.id,u.name,u.email,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND NOT u.banned`, hash(c.Cookies("ecigo_session"))).Scan(&u.ID, &u.Name, &u.Email, &u.Role)

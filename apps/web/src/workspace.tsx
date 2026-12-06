@@ -4,6 +4,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/co
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PlatformRecords } from '@/platform-records'
+import { ProfileSheet } from '@/components/profile-sheet'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { GraduationCap, Users, Plus, Search, ArrowRight } from 'lucide-react'
@@ -17,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 function Field({label,children}:{label:string;children:ReactNode}){return <Label className="grid gap-2"><span>{label}</span>{children}</Label>}
 const selectClass='h-10 rounded-md border bg-background px-3 text-sm'
 export function Workspace(){
+ const [roleContext,setRoleContext]=useState('platform')
  const qc=useQueryClient();const session=useQuery({queryKey:['session'],queryFn:()=>api<{user:User}>('/auth/session')})
  const [orgID,setOrgID]=useState(localStorage.getItem('organization')||'');const [tab,setTab]=useState<WorkspaceTab>('students');const [error,setError]=useState('');const [busy,setBusy]=useState(false)
  async function run(fn:()=>Promise<unknown>){setError('');setBusy(true);try{await fn();await qc.invalidateQueries()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
@@ -25,11 +27,11 @@ export function Workspace(){
  if(session.isPending)return <main className="p-12">Loading workspace…</main>
  if(!session.data)return <Auth onSuccess={()=>qc.invalidateQueries()} />
  return <TooltipProvider><SidebarProvider>
- <AppSidebar user={session.data.user} organizations={orgs.data||[]} activeOrganization={org} tab={tab} onNavigate={setTab} onOrganizationChange={id=>{setOrgID(id);localStorage.setItem("organization",id)}} onLogout={()=>run(async()=>{await api("/auth/logout","POST",{});qc.clear()})} busy={busy}/>
+ <AppSidebar user={{...session.data.user,role:roleContext==='platform'?session.data.user.role:'user'}} organizations={orgs.data||[]} activeOrganization={org} tab={tab} onNavigate={setTab} onOrganizationChange={id=>{setOrgID(id);setRoleContext(id);localStorage.setItem("organization",id);setTab('home')}} onLogout={()=>run(async()=>{await api("/auth/logout","POST",{});qc.clear()})} busy={busy}/>
  <SidebarInset>
  <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
  <div className="flex min-w-0 items-center gap-2 px-4"><SidebarTrigger className="-ml-1"/><Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center"/><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbPage>{tab==="home"?"Laman Utama":tab==="inbox"?"Peti Masuk":tab==="students"?"Students":tab==="members"?"Members":tab==="admin"?"Users":tab==="admin-organizations"?"Organizations":tab==="admin-audit"?"Audit Log":"Organizations"}</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
- {org&&<Badge variant="outline" className="ml-auto mr-4 hidden sm:inline-flex">{org.role}</Badge>}
+ <ProfileSheet user={session.data.user} organizations={orgs.data||[]} context={roleContext} onContextChange={value=>{setRoleContext(value);if(value!=='platform'){setOrgID(value);localStorage.setItem('organization',value)}setTab('home')}} onOrganizations={()=>setTab('organizations')} onInbox={()=>setTab('inbox')} onLogout={()=>run(async()=>{await api('/auth/logout','POST',{});setRoleContext('platform');qc.clear()})} onPasswordChanged={()=>{setRoleContext('platform');qc.clear()}} busy={busy}/>
  </header>
  <main className="flex flex-1 flex-col gap-4 p-4 md:p-6"><div className="mb-2"><h1 className="text-2xl font-semibold tracking-tight">{tab==="home"?"Laman Utama":tab==="inbox"?"Peti Masuk":tab==="students"?"Student management":tab==="members"?"Organization members":tab==="admin"?"Platform users":tab==="admin-organizations"?"Platform organizations":tab==="admin-audit"?"Audit Log":"Your organizations"}</h1><p className="mt-1 text-sm text-muted-foreground">{tab.startsWith("admin")?"Platform Admin":org?.name||"TVET Training Management System"}</p></div>
  {error&&<p role="alert" className="mb-5 rounded-lg bg-destructive/10 p-3 text-destructive">{error}</p>}
