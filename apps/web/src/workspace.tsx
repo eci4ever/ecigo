@@ -27,7 +27,7 @@ export function Workspace(){
  if(session.isPending)return <main className="p-12">Loading workspace…</main>
  if(!session.data)return <Auth onSuccess={()=>qc.invalidateQueries()} />
  return <TooltipProvider><SidebarProvider>
- <AppSidebar user={{...session.data.user,role:roleContext==='platform'?session.data.user.role:'user'}} organizations={orgs.data||[]} activeOrganization={org} tab={tab} onNavigate={setTab} onOrganizationChange={id=>{setOrgID(id);setRoleContext(id);localStorage.setItem("organization",id);setTab('home')}} onLogout={()=>run(async()=>{await api("/auth/logout","POST",{});qc.clear()})} busy={busy}/>
+ <AppSidebar user={{...session.data.user,role:roleContext==='platform'?session.data.user.role:'user'}} organizations={orgs.data||[]} activeOrganization={org} tab={tab} onNavigate={setTab} onOrganizationChange={id=>{setOrgID(id);setRoleContext(id);localStorage.setItem("organization",id);setTab('home')}}/>
  <SidebarInset>
  <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
  <div className="flex min-w-0 items-center gap-2 px-4"><SidebarTrigger className="-ml-1"/><Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center"/><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbPage>{tab==="home"?"Laman Utama":tab==="inbox"?"Peti Masuk":tab==="students"?"Students":tab==="members"?"Members":tab==="admin"?"Users":tab==="admin-organizations"?"Organizations":tab==="admin-audit"?"Audit Log":"Organizations"}</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
