@@ -12,7 +12,7 @@ RUN go mod download
 COPY apps/api/ ./
 RUN CGO_ENABLED=0 GOOS=linux go build -o /out/ecigo-api ./cmd/server
 
-FROM alpine:3.21
+FROM alpine:3.24
 RUN adduser -D -H -u 10001 ecigo
 WORKDIR /app
 COPY --from=api-build /out/ecigo-api /app/ecigo-api
