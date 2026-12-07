@@ -74,10 +74,11 @@ func New(db *pgxpool.Pool) *fiber.App {
 		return c.Next()
 	})
 	app.Get("/api/health", func(c fiber.Ctx) error {
+		started := time.Now()
 		if err := db.Ping(c.Context()); err != nil {
-			return err
+			return c.Status(503).JSON(fiber.Map{"api":"ok", "db":"down"})
 		}
-		return c.JSON(fiber.Map{"status": "ok"})
+		return c.JSON(fiber.Map{"status": "ok", "api":"ok", "db":"ok", "db_latency_ms":float64(time.Since(started).Microseconds())/1000})
 	})
 	auth := app.Group("/api/auth", limiter.New(limiter.Config{Max: 30, Expiration: time.Minute}))
 	auth.Post("/register", s.register)
