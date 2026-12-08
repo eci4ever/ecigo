@@ -136,3 +136,48 @@
     @apply font-sans;
     }
 }
+
+@layer components {
+  [data-slot="input"], select {
+    height: 2.5rem !important;
+    min-height: 2.5rem;
+    border-radius: var(--radius-lg) !important;
+    padding-block: .5rem !important;
+    font-family: var(--font-sans);
+    font-size: 1rem !important;
+    font-weight: 400 !important;
+    line-height: 1.5rem !important;
+    letter-spacing: normal;
+  }
+  [data-slot="input"] { padding-inline: .875rem; }
+  @media (min-width: 768px) {
+    [data-slot="input"], select { font-size: .875rem !important; line-height: 1.25rem !important; }
+  }
+  /* Keep native select semantics while giving every control one consistent arrow. */
+  select {
+    appearance: none;
+    font-size: 1rem !important;
+    line-height: 1.5rem;
+    min-height: 2.5rem;
+    padding-inline: .875rem 2.5rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352665b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right .875rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    outline: none;
+  }
+  select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  select:disabled { opacity: .6; cursor: not-allowed; }
+  @media (min-width: 768px) {
+    select { font-size: .875rem !important; line-height: 1.25rem; }
+  }
+  select + svg { display: none; }
+  .dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b3c1b0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  [data-slot="sidebar-inset"] > header { background: var(--card); }
+  [data-slot="sidebar-inset"] > main { gap: 1.5rem; }
+  [data-slot="sidebar-inset"] [data-slot="card"] { --card-spacing: 1.5rem; box-shadow: 0 1px 2px -1px #0000000f, 0 2px 4px #0000000a; }
+  [data-slot="sidebar-menu-button"][data-active="true"] { box-shadow: inset 3px 0 var(--sidebar-primary); }
+  [data-slot="sidebar-group-label"] { letter-spacing: .08em; font-size: .65rem; text-transform: uppercase; }
+  [data-slot="sheet-content"] { transition-property: opacity, translate; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+  @media (prefers-reduced-motion: reduce) { [data-slot="sheet-content"] { transition: none; } }
+}
